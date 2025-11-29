@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ecclesfield Site Plan Annotation Tool</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 320px;
+            gap: 20px;
+            padding: 30px;
+        }
+        
+        .canvas-area {
+            position: relative;
+            background: #f9f9f9;
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            overflow: hidden;
+            min-height: 500px;
+        }
+        
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            cursor: crosshair;
+        }
+        
+        .upload-section {
+            padding: 40px;
+            text-align: center;
+            display: none;
+        }
+        
+        .upload-section.active {
+            display: block;
+        }
+        
+        .upload-section h3 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+        }
+        
+        .file-input-wrapper {
+            position: relative;
+            display: inline-block;
+        }
+        
+        .file-input-wrapper input[type="file"] {
+            position: absolute;
+            left: -9999px;
+        }
+        
+        .file-input-label {
+            display: inline-block;
+            padding: 15px 30px;
+            background: #3498db;
+            color: white;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+        
+        .file-input-label:hover {
+            background: #2980b9;
+        }
+        
+        .upload-hint {
+            margin-top: 20px;
+            font-size: 12px;
+            color: #7f8c8d;
+        }
+        
+        .controls {
+            background: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            height: fit-content;
+            position: sticky;
+            top: 20px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        .control-group {
+            margin-bottom: 20px;
+        }
+        
+        .control-group label {
+            display: block;
+            font-weight: bold;
+            font-size: 12px;
+            color: #2c3e50;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+        
+        .control-group select,
+        .control-group input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #bdc3c7;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        
+        .slider-group {
+            margin-top: 10px;
+        }
+        
+        .slider-group input[type="range"] {
+            width: 100%;
+            margin-top: 5px;
+        }
+        
+        .slider-value {
+            font-size: 11px;
+            color: #7f8c8d;
+            text-align: right;
+            margin-top: 3px;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 10px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 11px;
+            transition: background 0.3s;
+        }
+        
+        button:hover {
+            background: #2980b9;
+        }
+        
+        button.danger {
+            background: #e74c3c;
+        }
+        
+        button.danger:hover {
+            background: #c0392b;
+        }
+        
+        button.success {
+            background: #27ae60;
+        }
+        
+        button.success:hover {
+            background: #229954;
+        }
+        
+        button.warning {
+            background: #f39c12;
+        }
+        
+        button.warning:hover {
+            background: #d68910;
+        }
+        
+        button:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+        }
+        
+        .legend {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 11px;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+            margin-right: 10px;
+            border: 1px solid #333;
+        }
+        
+        .legend-item:last-child {
+            margin-bottom: 0;
+        }
+        
+        .info-box {
+            background: #ecf0f1;
+            border-left: 4px solid #3498db;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 4px;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+        
+        .tool-hint {
+            background: #e8f8f5;
+            border-left: 4px solid #1abc9c;
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 11px;
+            color: #0a4d3c;
+            margin-bottom: 15px;
+        }
+        
+        @media (max-width: 1024px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+            
+            .controls {
+                position: static;
+                max-height: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Ecclesfield Comprehensive School - Site Plan Annotation</h1>
+            <p>Library Learning Centre Construction Site - Context & Constraints Plan</p>
+        </div>
+        
+        <div class="content">
+            <div class="canvas-area" id="canvasArea">
+                <div class="upload-section active" id="uploadSection">
+                    <h3>📤 Upload Your Google Maps Screenshot</h3>
+                    <div class="file-input-wrapper">
+                        <label for="imageUpload" class="file-input-label">Choose Image</label>
+                        <input type="file" id="imageUpload" accept="image/*">
+                    </div>
+                    <div class="upload-hint">
+                        <p>Accepted formats: JPG, PNG, GIF, WebP</p>
+                        <p style="margin-top: 10px;">Take a screenshot of your Google Maps image and upload it here to start annotating.</p>
+                    </div>
+                </div>
+                <canvas id="canvas" style="display: none;"></canvas>
+            </div>
+            
+            <div class="controls" id="controls" style="opacity: 0.5;">
+                <div class="info-box">
+                    <strong>Instructions:</strong><br>
+                    1. Upload image first<br>
+                    2. Select tool & color<br>
+                    3. Draw on canvas<br>
+                    4. Adjust as needed
+                </div>
+                
+                <div class="tool-hint" id="toolHint">
+                    Select a tool to see instructions
+                </div>
+                
+                <div class="control-group">
+                    <label>Drawing Tool</label>
+                    <select id="annotationType" disabled>
+                        <option value="rectangle">📦 Rectangle Box</option>
+                        <option value="circle">⭕ Circle (25m Buffer)</option>
+                        <option value="arrow">➜ Arrow (Direction)</option>
+                        <option value="line">📏 Line (Route)</option>
+                        <option value="freeform">✏️ Freeform (Irregular)</option>
+                        <option value="text">📝 Text Label</option>
+                    </select>
+                </div>
+                
+                <div class="control-group">
+                    <label>Color</label>
+                    <select id="color" disabled>
+                        <option value="#e74c3c">🔴 Red (Residential)</option>
+                        <option value="#3498db">🔵 Blue (Access/Route)</option>
+                        <option value="#2ecc71">🟢 Green (Construction)</option>
+                        <option value="#f39c12">🟠 Orange (Temporary)</option>
+                        <option value="#9b59b6">🟣 Purple (Building)</option>
+                        <option value="#1abc9c">🔷 Teal (Ecology)</option>
+                    </select>
+                </div>
+                
+                <div class="control-group">
+                    <label>Stroke Width</label>
+                    <div class="slider-group">
+                        <input type="range" id="strokeWidth" min="1" max="10" value="3" disabled>
+                        <div class="slider-value">Width: <span id="strokeValue">3</span>px</div>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label>Opacity</label>
+                    <div class="slider-group">
+                        <input type="range" id="opacity" min="0" max="100" value="40" disabled>
+                        <div class="slider-value">Opacity: <span id="opacityValue">40</span>%</div>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label>Text Label (Optional)</label>
+                    <input type="text" id="textLabel" placeholder="e.g., Chapeltown Road" disabled>
+                </div>
+                
+                <div class="button-group">
+                    <button id="undoBtn" onclick="undoAnnotation()" disabled title="Undo last annotation">↶ Undo</button>
+                    <button id="downloadBtn" class="success" onclick="downloadImage()" disabled title="Download as PNG">⬇️ Download</button>
+                </div>
+                
+                <button id="resetBtn" class="danger" onclick="resetAll()" disabled style="width: 100%;">🔄 Reset All</button>
+                
+                <div class="legend">
+                    <strong style="font-size: 12px;">📋 Key Elements:</strong>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #e74c3c;"></div>
+                        <span>Residential (25m)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #3498db;"></div>
+                        <span>Access & Routes</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #2ecc71;"></div>
+                        <span>Construction Zone</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #f39c12;"></div>
+                        <span>Temp Facilities</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #9b59b6;"></div>
+                        <span>School Buildings</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const imageUpload = document.getElementById('imageUpload');
+        const uploadSection = document.getElementById('uploadSection');
+        const canvasArea = document.getElementById('canvasArea');
+        const controls = document.getElementById('controls');
+        const bgImage = new Image();
+        const toolHint = document.getElementById('toolHint');
+        
+        let isDrawing = false;
+        let startX, startY;
+        let annotations = [];
+        let imageLoaded = false;
+        let freeformPoints = [];
+        
+        const toolHints = {
+            rectangle: "Click & drag to create rectangular zones",
+            circle: "Click & drag to create circles (e.g., 25m buffers)",
+            arrow: "Click start point, drag to end point",
+            line: "Click & drag to draw lines (routes/boundaries)",
+            freeform: "Click multiple points to draw irregular shapes. Double-click to finish.",
+            text: "Type text, then click on canvas to place label"
+        };
+        
+        // Update tool hint
+        document.getElementById('annotationType').addEventListener('change', function() {
+            toolHint.textContent = toolHints[this.value] || "Select a tool";
+        });
+        
+        // Update stroke width display
+        document.getElementById('strokeWidth').addEventListener('input', function() {
+            document.getElementById('strokeValue').textContent = this.value;
+        });
+        
+        // Update opacity display
+        document.getElementById('opacity').addEventListener('input', function() {
+            document.getElementById('opacityValue').textContent = this.value;
+        });
+        
+        // Handle image upload
+        imageUpload.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    bgImage.src = event.target.result;
+                    bgImage.onload = function() {
+                        uploadSection.classList.remove('active');
+                        canvas.style.display = 'block';
+                        controls.style.opacity = '1';
+                        
+                        // Enable controls
+                        document.getElementById('annotationType').disabled = false;
+                        document.getElementById('color').disabled = false;
+                        document.getElementById('textLabel').disabled = false;
+                        document.getElementById('strokeWidth').disabled = false;
+                        document.getElementById('opacity').disabled = false;
+                        document.getElementById('undoBtn').disabled = false;
+                        document.getElementById('downloadBtn').disabled = false;
+                        document.getElementById('resetBtn').disabled = false;
+                        
+                        imageLoaded = true;
+                        resizeCanvas();
+                        toolHint.textContent = toolHints.rectangle;
+                    };
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+        
+        function resizeCanvas() {
+            const rect = canvasArea.getBoundingClientRect();
+            const ratio = bgImage.width / bgImage.height;
+            
+            canvas.width = rect.width;
+            canvas.height = Math.max(400, rect.width / ratio);
+            
+            drawBackground();
+            redrawAnnotations();
+        }
+        
+        function drawBackground() {
+            const ratio = bgImage.width / bgImage.height;
+            const h = canvas.height;
+            const w = h * ratio;
+            const x = (canvas.width - w) / 2;
+            ctx.drawImage(bgImage, x, 0, w, h);
+        }
+        
+        function getDrawColor() {
+            return document.getElementById('color').value;
+        }
+        
+        function getStrokeWidth() {
+            return parseInt(document.getElementById('strokeWidth').value);
+        }
+        
+        function getOpacity() {
+            return parseInt(document.getElementById('opacity').value) / 100;
+        }
+        
+        function drawLiveAnnotation() {
+            const type = document.getElementById('annotationType').value;
+            const color = getDrawColor();
+            const text = document.getElementById('textLabel').value;
+            const strokeWidth = getStrokeWidth();
+            const opacity = getOpacity();
+            
+            ctx.lineWidth = strokeWidth;
+            
+            if (type === 'rectangle') {
+                ctx.fillStyle = color + Math.floor(opacity * 255).toString(16).padStart(2, '0');
+                ctx.strokeStyle = color;
+                ctx.fillRect(startX, startY, canvas.mouse.x - startX, canvas.mouse.y - startY);
+                ctx.strokeRect(startX, startY, canvas.mouse.x - startX, canvas.mouse.y - startY);
+            } else if (type === 'circle') {
+                const radius = Math.hypot(canvas.mouse.x - startX, canvas.mouse.y - startY);
+                ctx.fillStyle = color + Math.floor(opacity * 255).toString(16).padStart(2, '0');
+                ctx.strokeStyle = color;
+                ctx.beginPath();
+                ctx.arc(startX, startY, radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            } else if (type === 'arrow') {
+                drawArrow(startX, startY, canvas.mouse.x, canvas.mouse.y, color, strokeWidth);
+            } else if (type === 'line') {
+                ctx.strokeStyle = color;
+                ctx.beginPath();
+                ctx.moveTo(startX, startY);
+                ctx.lineTo(canvas.mouse.x, canvas.mouse.y);
+                ctx.stroke();
+            } else if (type === 'freeform') {
+                if (freeformPoints.length > 0) {
+                    ctx.strokeStyle = color;
+                    ctx.beginPath();
+                    ctx.moveTo(freeformPoints[0].x, freeformPoints[0].y);
+                    freeformPoints.forEach(p => ctx.lineTo(p.x, p.y));
+                    ctx.lineTo(canvas.mouse.x, canvas.mouse.y);
+                    ctx.stroke();
+                }
+            }
+            
+            if (text && type !== 'freeform') {
+                ctx.fillStyle = color;
+                ctx.font = 'bold 13px Arial';
+                ctx.fillText(text, canvas.mouse.x + 10, canvas.mouse.y - 10);
+            }
+        }
+        
+        function drawArrow(fromX, fromY, toX, toY, color, strokeWidth) {
+            const headlen = 15;
+            const angle = Math.atan2(toY - fromY, toX - fromX);
+            
+            ctx.strokeStyle = color;
+            ctx.lineWidth = strokeWidth;
+            ctx.beginPath();
+            ctx.moveTo(fromX, fromY);
+            ctx.lineTo(toX, toY);
+            ctx.stroke();
+            
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(toX, toY);
+            ctx.lineTo(toX - headlen * Math.cos(angle - Math.PI / 6), toY - headlen * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(toX - headlen * Math.cos(angle + Math.PI / 6), toY - headlen * Math.sin(angle + Math.PI / 6));
+            ctx.closePath();
+            ctx.fill();
+        }
+        
+        function redrawAnnotations() {
+            drawBackground();
+            annotations.forEach(ann => {
+                ctx.lineWidth = ann.strokeWidth;
+                ctx.fillStyle = ann.color + Math.floor(ann.opacity * 255).toString(16).padStart(2, '0');
+                ctx.strokeStyle = ann.color;
+                
+                if (ann.type === 'rectangle') {
+                    ctx.fillRect(ann.x1, ann.y1, ann.x2 - ann.x1, ann.y2 - ann.y1);
+                    ctx.strokeRect(ann.x1, ann.y1, ann.x2 - ann.x1, ann.y2 - ann.y1);
+                } else if (ann.type === 'circle') {
+                    const radius = Math.hypot(ann.x2 - ann.x1, ann.y2 - ann.y1);
+                    ctx.beginPath();
+                    ctx.arc(ann.x1, ann.y1, radius, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                } else if (ann.type === 'arrow') {
+                    drawArrow(ann.x1, ann.y1, ann.x2, ann.y2, ann.color, ann.strokeWidth);
+                } else if (ann.type === 'line') {
+                    ctx.beginPath();
+                    ctx.moveTo(ann.x1, ann.y1);
+                    ctx.lineTo(ann.x2, ann.y2);
+                    ctx.stroke();
+                } else if (ann.type === 'freeform') {
+                    ctx.beginPath();
+                    ctx.moveTo(ann.points[0].x, ann.points[0].y);
+                    ann.points.forEach(p => ctx.lineTo(p.x, p.y));
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                }
+                
+                if (ann.text) {
+                    ctx.fillStyle = ann.color;
+                    ctx.font = 'bold 13px Arial';
+                    ctx.fillText(ann.text, ann.x2 + 10, ann.y2 - 10);
+                }
+            });
+        }
+        
+        canvas.addEventListener('mousemove', (e) => {
+            if (!imageLoaded) return;
+            const rect = canvas.getBoundingClientRect();
+            canvas.mouse = {
+                x: e.clientX - rect.left,
+                y: e.clientY - rect.top
+            };
+            if (isDrawing && document.getElementById('annotationType').value !== 'freeform') {
+                redrawAnnotations();
+                drawLiveAnnotation();
+            }
+        });
+        
+        canvas.addEventListener('mousedown', (e) => {
+            if (!imageLoaded) return;
+            const type = document.getElementById('annotationType').value;
+            const rect = canvas.getBoundingClientRect();
+            startX = e.clientX - rect.left;
+            startY = e.clientY - rect.top;
+            
+            if (type === 'freeform') {
+                freeformPoints.push({x: startX, y: startY});
+                redrawAnnotations();
+                // Draw preview
+                ctx.fillStyle = getDrawColor() + '40';
+                ctx.strokeStyle = getDrawColor();
+                freeformPoints.forEach((p, i) => {
+                    ctx.fillRect(p.x - 3, p.y - 3, 6, 6);
+                });
+            } else if (type === 'text') {
+                const text = document.getElementById('textLabel').value;
+                if (text) {
+                    annotations.push({
+                        type: 'text',
+                        x1: startX,
+                        y1: startY,
+                        x2: startX,
+                        y2: startY,
+                        text: text,
+                        color: getDrawColor(),
+                        strokeWidth: getStrokeWidth(),
+                        opacity: getOpacity()
+                    });
+                    redrawAnnotations();
+                    document.getElementById('textLabel').value = '';
+                }
+            } else {
+                isDrawing = true;
+            }
+        });
+        
+        canvas.addEventListener('mouseup', () => {
+            if (isDrawing && imageLoaded) {
+                const type = document.getElementById('annotationType').value;
+                if (type !== 'freeform' && type !== 'text') {
+                    annotations.push({
+                        type: type,
+                        x1: startX,
+                        y1: startY,
+                        x2: canvas.mouse.x,
+                        y2: canvas.mouse.y,
+                        text: document.getElementById('textLabel').value,
+                        color: getDrawColor(),
+                        strokeWidth: getStrokeWidth(),
+                        opacity: getOpacity()
+                    });
+                    isDrawing = false;
+                    redrawAnnotations();
+                }
+            }
+        });
+        
+        canvas.addEventListener('dblclick', (e) => {
+            const type = document.getElementById('annotationType').value;
+            if (type === 'freeform' && freeformPoints.length > 2) {
+                annotations.push({
+                    type: 'freeform',
+                    points: freeformPoints,
+                    text: document.getElementById('textLabel').value,
+                    color: getDrawColor(),
+                    strokeWidth: getStrokeWidth(),
+                    opacity: getOpacity(),
+                    x1: 0,
+                    y1: 0,
+                    x2: 0,
+                    y2: 0
+                });
+                freeformPoints = [];
+                document.getElementById('textLabel').value = '';
+                redrawAnnotations();
+            }
+        });
+        
+        window.undoAnnotation = function() {
+            if (annotations.length > 0) {
+                annotations.pop();
+                redrawAnnotations();
+            }
+        };
+        
+        window.resetAll = function() {
+            if (confirm('Are you sure you want to delete ALL annotations?')) {
+                annotations = [];
+                freeformPoints = [];
+                redrawAnnotations();
+            }
+        };
+        
+        window.downloadImage = function() {
+            const link = document.createElement('a');
+            link.href = canvas.toDataURL('image/png');
+            link.download = 'Ecclesfield-Site-Plan-Annotated.png';
+            link.click();
+        };
+        
+        window.addEventListener('resize', () => {
+            if (imageLoaded) resizeCanvas();
+        });
+    </script>
+</body>
+</html>
